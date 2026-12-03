@@ -117,6 +117,33 @@
             "title": "Emails",
             "description": "List of emails to direct the notification to. Emails list will be merged with other settings. Subscription settings do not work with emails. Therefore, emails should only be used to send notifications to mailing lists or email addresses that do not belong to the current org. Prefer using the users field for any other use cases."
           },
+          "internal_users": {
+            "type": "object",
+            "title": "Internal users",
+            "description": "Internal users to direct the notification to, identified either by email or by username.",
+            "properties": {
+              "emails": {
+                "type": "array",
+                "default": [],
+                "items": {
+                  "type": "string",
+                  "format": "email"
+                },
+                "title": "Emails",
+                "description": "List of internal user emails to direct the notification to. Each email must belong to an internal user."
+              },
+              "usernames": {
+                "type": "array",
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "title": "Usernames",
+                "description": "List of internal usernames to direct the notification to."
+              }
+            },
+            "additionalProperties": false
+          },
           "groups": {
             "type": "array",
             "default": [],
