@@ -16,6 +16,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class TestParser {
@@ -215,6 +216,77 @@ public class TestParser {
     }
 
     @Test
+    void testWorkspaceId() {
+        UUID workspaceId = UUID.randomUUID();
+
+        Action actionWithWorkspaceId = new Action.ActionBuilder()
+                .withBundle("my-bundle")
+                .withApplication("my-app")
+                .withEventType("my-event")
+                .withTimestamp(LocalDateTime.now())
+                .withOrgId("my-org")
+                .withWorkspaceId(workspaceId)
+                .withEvents(List.of(
+                        new Event.EventBuilder()
+                                .withMetadata(new Metadata())
+                                .withPayload(new Payload.PayloadBuilder().withAdditionalProperty("k", "v").build())
+                                .build()
+                ))
+                .build();
+
+        String serialized = Parser.encode(actionWithWorkspaceId);
+        Action deserialized = Parser.decode(serialized);
+        assertEquals(workspaceId, deserialized.getWorkspaceId());
+
+        // workspace_id is optional
+        Action actionWithoutWorkspaceId = new Action.ActionBuilder()
+                .withBundle("my-bundle")
+                .withApplication("my-app")
+                .withEventType("my-event")
+                .withTimestamp(LocalDateTime.now())
+                .withOrgId("my-org")
+                .withEvents(List.of(
+                        new Event.EventBuilder()
+                                .withMetadata(new Metadata())
+                                .withPayload(new Payload.PayloadBuilder().withAdditionalProperty("k", "v").build())
+                                .build()
+                ))
+                .build();
+
+        assertDoesNotThrow(() -> Parser.encode(actionWithoutWorkspaceId));
+    }
+
+    @Test
+    void testWorkspaceIdFromJson() {
+        // workspace_id is provided by upstream services as a UUID v7 (version nibble "7").
+        // It is handled as a regular java.util.UUID; we never generate it here.
+        String workspaceIdString = "0192f1e2-3d4c-7a8b-9c0d-1e2f3a4b5c6d";
+        UUID workspaceId = UUID.fromString(workspaceIdString);
+        String json = "{\"bundle\":\"my-bundle\",\"application\":\"my-app\",\"event_type\":\"my-event\",\"timestamp\":\"2024-01-01T00:00:00\",\"org_id\":\"my-org\",\"workspace_id\":\"" + workspaceIdString + "\",\"events\":[{\"payload\":{}}]}";
+        Action action = Parser.decode(json);
+        assertEquals(workspaceId, action.getWorkspaceId());
+        // Sanity check that the example really is a v7 UUID.
+        assertEquals(7, action.getWorkspaceId().version());
+    }
+
+    @Test
+    void testWithoutWorkspaceIdFromJson() {
+        // Upstream payloads that predate / omit workspace_id must still decode and validate.
+        String json = "{\"bundle\":\"my-bundle\",\"application\":\"my-app\",\"event_type\":\"my-event\",\"timestamp\":\"2024-01-01T00:00:00\",\"org_id\":\"my-org\",\"events\":[{\"payload\":{}}]}";
+        Action action = assertDoesNotThrow(() -> Parser.decode(json));
+        assertNull(action.getWorkspaceId());
+        // An Action without a workspace_id is valid.
+        assertDoesNotThrow(() -> Parser.validate(action));
+    }
+
+    @Test
+    void testInvalidWorkspaceIdFromJsonFails() {
+        // A workspace_id that is not a UUID must be rejected by schema validation.
+        String json = "{\"bundle\":\"my-bundle\",\"application\":\"my-app\",\"event_type\":\"my-event\",\"timestamp\":\"2024-01-01T00:00:00\",\"org_id\":\"my-org\",\"workspace_id\":\"not-a-uuid\",\"events\":[{\"payload\":{}}]}";
+        assertThrows(ParsingException.class, () -> Parser.decode(json));
+    }
+
+    @Test
     void shouldFailWithoutRequiredFieldsWhenSerializing() throws JsonProcessingException {
         Action action = getValidAction();
         testParserEncode(action, false);
@@ -263,6 +335,11 @@ public class TestParser {
 
         action = getValidAction();
         action.setSeverity(null);
+        testParserEncode(action, false);
+
+        // no workspace_id
+        action = getValidAction();
+        action.setWorkspaceId(null);
         testParserEncode(action, false);
 
         // no account_id
