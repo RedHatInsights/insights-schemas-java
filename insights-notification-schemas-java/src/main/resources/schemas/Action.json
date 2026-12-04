@@ -42,6 +42,11 @@
       "type": "string",
       "title": "Organization id"
     },
+    "workspace_id": {
+      "type": "string",
+      "title": "Workspace id",
+      "format": "uuid"
+    },
     "severity": {
       "type": "string",
       "title": "Severity",
