@@ -120,7 +120,7 @@
           "internal_users": {
             "type": "object",
             "title": "Internal users",
-            "description": "Internal users to direct the notification to, identified either by email or by username.",
+            "description": "Internal users (Red Hat employees) to direct the notification to, identified either by email or by username.",
             "properties": {
               "emails": {
                 "type": "array",
@@ -130,7 +130,7 @@
                   "format": "email"
                 },
                 "title": "Emails",
-                "description": "List of internal user emails to direct the notification to. Each email must belong to an internal user."
+                "description": "List of internal user emails to direct the notification to. Each email must belong to an internal user (Red Hat employee). Email addresses are filtered downstream to accept only @redhat.com domains."
               },
               "usernames": {
                 "type": "array",
@@ -139,7 +139,7 @@
                   "type": "string"
                 },
                 "title": "Usernames",
-                "description": "List of internal usernames to direct the notification to."
+                "description": "List of internal usernames (Red Hat employees) to direct the notification to."
               }
             },
             "additionalProperties": false
