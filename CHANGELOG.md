@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/RedHatInsights/insights-schemas-java/compare/v1.3.0...v1.4.0)
+
+### Features
+
+* feat: add internal_users to recipients in notification Action schema (#250) ([ba30d1c](https://github.com/RedHatInsights/insights-schemas-java/commit/ba30d1cd4b0be726e8daae4ba0ae4f08bb92c278))
+
+
 ## [1.3.0](https://github.com/RedHatInsights/insights-schemas-java/compare/v1.2.0...v1.3.0)
 
 ### Features
