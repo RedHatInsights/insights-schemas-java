@@ -199,6 +199,61 @@ public class TestParser {
          assertEquals(List.of(), otherAction.getRecipients().get(0).getEmails());
      }
 
+    @Test
+    void shouldSerializeAndDeserializeInternalUsersInRecipients() {
+        Action action = new Action.ActionBuilder()
+                .withBundle("my-bundle")
+                .withApplication("Policies")
+                .withEventType("Any")
+                .withTimestamp(LocalDateTime.now())
+                .withOrgId("testTenant")
+                .withContext(new Context.ContextBuilder().build())
+                .withRecipients(List.of(
+                        new Recipient.RecipientBuilder()
+                                .withInternalUsers(new InternalUsers.InternalUsersBuilder()
+                                        .withEmails(List.of("internal@redhat.com"))
+                                        .withUsernames(List.of("rhuser1", "rhuser2"))
+                                        .build())
+                                .build()
+                ))
+                .withEvents(List.of(
+                        new Event.EventBuilder()
+                                .withMetadata(new Metadata())
+                                .withPayload(new Payload.PayloadBuilder().build())
+                                .build()
+                ))
+                .build();
+
+        Action deserializedAction = Parser.decode(Parser.encode(action));
+
+        assertNotNull(deserializedAction);
+        InternalUsers internalUsers = deserializedAction.getRecipients().get(0).getInternalUsers();
+        assertNotNull(internalUsers);
+        assertEquals(List.of("internal@redhat.com"), internalUsers.getEmails());
+        assertEquals(List.of("rhuser1", "rhuser2"), internalUsers.getUsernames());
+    }
+
+    @Test
+    void shouldDefaultInternalUsersListsToEmptyWhenNotSet() {
+        Action action = getValidAction();
+        action.getRecipients().get(0).setInternalUsers(
+                new InternalUsers.InternalUsersBuilder().build());
+
+        Action deserializedAction = Parser.decode(Parser.encode(action));
+
+        InternalUsers internalUsers = deserializedAction.getRecipients().get(0).getInternalUsers();
+        assertNotNull(internalUsers);
+        assertEquals(List.of(), internalUsers.getEmails());
+        assertEquals(List.of(), internalUsers.getUsernames());
+    }
+
+    @Test
+    void shouldRejectUnknownPropertyInInternalUsersWhenDeserializingOrValidating() {
+        String jsonAction = "{\"bundle\":\"my-bundle\",\"application\":\"Policies\",\"event_type\":\"Any\",\"timestamp\":\"2021-08-24T16:36:31.806149\",\"org_id\":\"testTenant\",\"context\":{},\"recipients\":[{\"internal_users\":{\"emails\":[\"a@b.com\"],\"usernames\":[\"user1\"],\"unknown\":\"x\"}}],\"events\":[{\"metadata\":{},\"payload\":{}}]}";
+        assertThrows(ParsingException.class, () -> Parser.decode(jsonAction));
+        assertThrows(ParsingException.class, () -> Parser.validate(jsonAction));
+    }
+
      @Test
      void shouldNotAcceptExtraPropertiesAtEventLevelWhenDeserializingAndFailIfSerializingOrValidating() {
          String jsonAction = "{\"bundle\": \"rhel\", \"application\": \"advisor\", \"event_type\": \"new-recommendation\", \"timestamp\": \"2022-05-02T19:47:15.626507+00:00\", \"account_id\": \"6089719\", \"severity\": \"None\", \"context\": {}, \"events\": [{\"metadata\": {}, \"payload\": {}, \"report_url\": \"https://console.redhat.com/insights/advisor/recommendations/hardening_grub|GRUB_HARDENING_3/4c548b3c-b816-4d69-97cf-d8046fc10139\"}, {\"metadata\": {}, \"payload\": {}, \"report_url\": \"https://console.redhat.com/insights/advisor/recommendations/insights_core_egg_not_up2date|INSIGHTS_CORE_EGG_NOT_UP2DATE/4c548b3c-b816-4d69-97cf-d8046fc10139\"}, {\"metadata\": {}, \"payload\": {}, \"report_url\": \"https://console.redhat.com/insights/advisor/recommendations/wrong_tuned_profile|WRONG_TUNED_PROFILE_USED_FOR_VIRTUAL_GUEST/4c548b3c-b816-4d69-97cf-d8046fc10139\"}]}";
