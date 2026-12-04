@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/RedHatInsights/insights-schemas-java/compare/v1.2.0...v1.3.0)
+
+### Features
+
+* feat: add optional workspace_id to notification schema (#249) ([2da6146](https://github.com/RedHatInsights/insights-schemas-java/commit/2da6146d29dd6aa4404c7d14b18c367e75f6491f))
+
+
 ## [1.2.0](https://github.com/RedHatInsights/insights-schemas-java/compare/v1.1.0...v1.2.0)
 
 ### Features
